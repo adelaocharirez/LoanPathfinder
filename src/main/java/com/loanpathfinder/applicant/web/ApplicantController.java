@@ -53,8 +53,13 @@ public class ApplicantController {
 
     /** GET /api/applications/{id}/reasons -> SessionOwnership.owns, IntakeService.getResult (FR-003) */
     @GetMapping("/{applicationId}/reasons")
-    public ResponseEntity<Map<String, String>> reasons(@PathVariable String applicationId, HttpSession session) {
-        return notImplemented("GET /api/applications/{id}/reasons -> SessionOwnership.owns, IntakeService.getResult (FR-003)");
+    public ResponseEntity<Map<String, Object>> reasons(@PathVariable String applicationId, HttpSession session) {
+        requireOwner(session, applicationId);
+        ApplicationResult result = intakeService.getResult(applicationId);
+        return ResponseEntity.ok(Map.of(
+                "applicationId", result.applicationId(),
+                "principalReason", result.principalReason(),
+                "reasons", result.reasons()));
     }
 
     /** GET /api/applications/{id}/form -> SessionOwnership.owns, IntakeService.getSubmittedForm (FR-007) */

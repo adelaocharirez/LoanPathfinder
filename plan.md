@@ -54,7 +54,7 @@ Most HTTP tests use shared helpers from the test base class. For example, `pendi
   - Route: `GET /api/applications/{id}/reasons`
 - **Depends on:** Slice 1
 - **Done when:** the listed tests pass and no previously passing test fails.
-- **Status:** not started
+- **Status:** done
 
 ### Slice 3: Officer queue access
 - **Goal:** Signed-in loan officers can list Pending applications. Requests with no identity get 401, and requests with the wrong role get 403.
@@ -247,4 +247,4 @@ Most HTTP tests use shared helpers from the test base class. For example, `pendi
 - **test_AC001_validRequestIsAccepted:** the 3-second check runs in MockMvc with no load, so it doesn't really test NFR-004.
 
 ## Next action
-Start **Slice 1, "Thin submit-and-view path"**, and make **test_AC002x_resultsArePrivateToSession** pass. Answer design question 1 (storage) first.
+Start **Slice 3, "Officer queue access"**, and make **test_AC005x_queueRequiresLoanOfficer** pass.
