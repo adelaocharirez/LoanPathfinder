@@ -12,11 +12,20 @@ public class AccessControl {
 
     /** Builds the signed-in staff user, or throws AccessDeniedException(authenticated=false) if missing. */
     public StaffUser currentUser(String staffIdHeader, String staffRoleHeader) {
-        throw new UnsupportedOperationException("Not implemented: AccessControl.currentUser");
+        if (staffIdHeader == null || staffIdHeader.isBlank() || staffRoleHeader == null) {
+            throw new AccessDeniedException("Sign in required", false);
+        }
+        try {
+            return new StaffUser(staffIdHeader.trim(), Role.valueOf(staffRoleHeader.trim()));
+        } catch (IllegalArgumentException e) {
+            throw new AccessDeniedException("Unknown role", false);
+        }
     }
 
     /** Throws AccessDeniedException(authenticated=true) if the user does not have the required role. */
     public void requireRole(StaffUser user, Role required) {
-        throw new UnsupportedOperationException("Not implemented: AccessControl.requireRole");
+        if (user.role() != required) {
+            throw new AccessDeniedException("This action needs the " + required + " role", true);
+        }
     }
 }

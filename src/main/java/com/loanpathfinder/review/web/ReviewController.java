@@ -1,11 +1,17 @@
 package com.loanpathfinder.review.web;
 
+import com.loanpathfinder.persistence.ApplicationStatus;
 import com.loanpathfinder.review.DecisionRequest;
+import com.loanpathfinder.review.QueuePage;
+import com.loanpathfinder.review.QueueQuery;
 import com.loanpathfinder.review.ReviewService;
 import com.loanpathfinder.security.AccessControl;
+import com.loanpathfinder.security.AccessDeniedException;
+import com.loanpathfinder.security.Role;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -30,8 +36,10 @@ public class ReviewController {
 
     /** GET /api/review/queue -> AccessControl.currentUser, AccessControl.requireRole(LOAN_OFFICER), ReviewService.listQueue (FR-004) */
     @GetMapping("/queue")
-    public ResponseEntity<Map<String, String>> queue(@RequestHeader(value = "X-Staff-Id", required = false) String staffId, @RequestHeader(value = "X-Staff-Role", required = false) String staffRole, @RequestParam(required = false) String status, @RequestParam(required = false) String recommendation, @RequestParam(required = false) String from, @RequestParam(required = false) String to, @RequestParam(required = false) String search, @RequestParam(required = false) String sort, @RequestParam(defaultValue = "1") int page) {
-        return notImplemented("GET /api/review/queue -> AccessControl.currentUser, AccessControl.requireRole(LOAN_OFFICER), ReviewService.listQueue (FR-004)");
+    public ResponseEntity<QueuePage> queue(@RequestHeader(value = "X-Staff-Id", required = false) String staffId, @RequestHeader(value = "X-Staff-Role", required = false) String staffRole, @RequestParam(required = false) String status, @RequestParam(required = false) String recommendation, @RequestParam(required = false) String from, @RequestParam(required = false) String to, @RequestParam(required = false) String search, @RequestParam(required = false) String sort, @RequestParam(defaultValue = "1") int page) {
+        accessControl.requireRole(accessControl.currentUser(staffId, staffRole), Role.LOAN_OFFICER);
+        ApplicationStatus statusFilter = status == null ? null : ApplicationStatus.valueOf(status);
+        return ResponseEntity.ok(reviewService.listQueue(new QueueQuery(statusFilter, null, null, null, null, null, page)));
     }
 
     /** GET /api/review/cases/{id} -> AccessControl.currentUser, AccessControl.requireRole(LOAN_OFFICER), ReviewService.getCase (FR-005) */
@@ -44,6 +52,13 @@ public class ReviewController {
     @PostMapping("/cases/{applicationId}/decision")
     public ResponseEntity<Map<String, String>> decide(@PathVariable String applicationId, @RequestBody DecisionRequest request, @RequestHeader(value = "X-Staff-Id", required = false) String staffId, @RequestHeader(value = "X-Staff-Role", required = false) String staffRole) {
         return notImplemented("POST /api/review/cases/{id}/decision -> AccessControl.currentUser, AccessControl.requireRole(LOAN_OFFICER), ReviewService.recordDecision (FR-005)");
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<Map<String, String>> accessDenied(AccessDeniedException e) {
+        return e.isAuthenticated()
+                ? ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("error", "forbidden", "message", e.getMessage()))
+                : ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "unauthenticated", "message", e.getMessage()));
     }
 
     private static ResponseEntity<Map<String, String>> notImplemented(String message) {

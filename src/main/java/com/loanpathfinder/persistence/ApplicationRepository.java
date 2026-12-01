@@ -1,6 +1,7 @@
 package com.loanpathfinder.persistence;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -23,8 +24,8 @@ public class ApplicationRepository {
         return Optional.ofNullable(applications.get(applicationId));
     }
 
-    public List<LoanApplication> findAll() {
-        throw new UnsupportedOperationException("Not implemented: ApplicationRepository.findAll");
+    public synchronized List<LoanApplication> findAll() {
+        return new ArrayList<>(applications.values());
     }
 
     /** Nulls inputs and email; returns how many applications were cleared. */
