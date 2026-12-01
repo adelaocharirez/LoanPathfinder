@@ -82,6 +82,11 @@
     .met { color: var(--good); font-weight: 600; }
     .notmet { color: var(--bad); font-weight: 600; }
     .disclaimer { margin-top: 16px; padding: 12px; background: #eef3f8; border-radius: 6px; font-size: 14px; }
+    .whatif { margin-top: 18px; padding: 14px 16px; border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 6px; }
+    .whatif h3 { margin: 0 0 8px; font-size: 15px; }
+    .whatif ul { margin: 0; padding-left: 20px; font-size: 14px; }
+    .whatif li { margin: 4px 0; }
+    .whatif p { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
     .error { color: var(--bad); font-size: 14px; margin-top: 12px; }
     .hidden { display: none; }
     @media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
@@ -153,6 +158,11 @@
       <thead><tr><th>Factor</th><th>Your value</th><th>Guideline</th><th>Result</th></tr></thead>
       <tbody id="reasonRows"></tbody>
     </table>
+    <div id="whatIf" class="whatif hidden">
+      <h3>What would it take to be Likely Qualified?</h3>
+      <ul id="suggestions"></ul>
+      <p>Each option assumes everything else stays the same.</p>
+    </div>
     <div id="disclaimer" class="disclaimer"></div>
     <button id="editButton" class="secondary" type="button">Edit my answers</button>
   </section>
@@ -202,7 +212,7 @@
     $("banner").textContent = labels[r.recommendation] || r.recommendation;
     $("banner").className = "banner " + r.recommendation;
     $("appId").textContent = r.applicationId;
-    $("dti").textContent = r.dtiPercent + "%";
+    $("dti").textContent = Number(r.dtiPercent).toFixed(1) + "%";
     $("band").textContent = labels[r.creditBand] || r.creditBand;
     $("principal").textContent = r.principalReason;
     $("reasonRows").innerHTML = "";
@@ -219,6 +229,13 @@
       tr.appendChild(status);
       $("reasonRows").appendChild(tr);
     });
+    $("suggestions").innerHTML = "";
+    (r.suggestions || []).forEach(s => {
+      const li = document.createElement("li");
+      li.textContent = s.message;
+      $("suggestions").appendChild(li);
+    });
+    $("whatIf").classList.toggle("hidden", !(r.suggestions && r.suggestions.length));
     $("disclaimer").textContent = r.disclaimer;
     $("formCard").classList.add("hidden");
     $("resultCard").classList.remove("hidden");
