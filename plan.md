@@ -68,7 +68,7 @@ Most HTTP tests use shared helpers from the test base class. For example, `pendi
   - Route: `GET /api/review/queue`
 - **Depends on:** Slice 2
 - **Done when:** the listed tests pass and no previously passing test fails.
-- **Status:** not started
+- **Status:** done
 
 ### Slice 4: Input validation
 - **Goal:** Invalid forms are rejected with a 400 error that names the one bad field, and nothing is saved.
@@ -247,4 +247,4 @@ Most HTTP tests use shared helpers from the test base class. For example, `pendi
 - **test_AC001_validRequestIsAccepted:** the 3-second check runs in MockMvc with no load, so it doesn't really test NFR-004.
 
 ## Next action
-Start **Slice 3, "Officer queue access"**, and make **test_AC005x_queueRequiresLoanOfficer** pass.
+Start **Slice 4, "Input validation"**, and make **test_AC002_creditScoreOutOfRangeIsRejected** pass.
