@@ -10,6 +10,8 @@ import com.loanpathfinder.scoring.RuleSet;
 import com.loanpathfinder.scoring.ScoreResult;
 import com.loanpathfinder.scoring.ScoringEngine;
 import com.loanpathfinder.scoring.ScoringInput;
+import com.loanpathfinder.scoring.Suggestion;
+import java.util.List;
 import java.security.SecureRandom;
 import java.time.Clock;
 import org.springframework.stereotype.Service;
@@ -62,8 +64,16 @@ public class IntakeService {
     public ApplicationResult getResult(String applicationId) {
         LoanApplication a = applications.findById(applicationId)
                 .orElseThrow(() -> new ApplicationNotFoundException(applicationId));
+        List<Suggestion> suggestions = List.of();
+        if (a.annualIncome() != null) {
+            RuleSet ruleSet = ruleSetService.getActive();
+            if (ruleSet.version() == a.ruleSetVersion()) {
+                suggestions = scoringEngine.whatIf(new ScoringInput(a.annualIncome(), a.monthlyDebt(),
+                        a.creditScore(), a.loanAmount(), a.termMonths()), ruleSet);
+            }
+        }
         return new ApplicationResult(a.id(), a.recommendation(), a.dtiPercent(), a.creditBand(), a.reasons(),
-                a.principalReason(), DISCLAIMER, a.ruleSetVersion());
+                a.principalReason(), DISCLAIMER, a.ruleSetVersion(), suggestions);
     }
 
     /** The values the applicant submitted, used to pre-fill the form (FR-007). */
