@@ -1,0 +1,203 @@
+\documentclass{article}
+\usepackage{zed-csp}
+\begin{document}
+
+\section*{Loan Pathfinder: Officer Decision (FR-005, FR-006)}
+
+Requirement: a loan officer may record exactly one final decision on a
+Pending application, either confirming the recommendation or overriding it
+with a different outcome and a justification of 10 to 1,000 characters,
+and every decision is written to the audit log.
+
+% Domain Model, LoanApplication: "a random, non-guessable application ID".
+% Actors: "Loan Officer ... Signs in ... with the Loan Officer role."
+% Assumption A1: IDs and officers are modelled as abstract given sets.
+\begin{zed}
+  [APPID, OFFICER]
+\end{zed}
+
+% Domain Model, Recommendation: "Likely Qualified, Needs Review, or Unlikely Qualified".
+\begin{zed}
+  Outcome ::= likely | review | unlikely
+\end{zed}
+
+% Domain Model, LoanApplication: "Status is one of: Pending, Confirmed, Overridden, or Superseded".
+\begin{zed}
+  Status ::= pending | confirmed | overridden | superseded
+\end{zed}
+
+% OfficerDecision: "justification that is at least 10 characters after
+% trimming spaces, with a maximum of 1,000 characters".
+% Assumption A2: a justification is represented only by its trimmed length.
+\begin{zed}
+  MinJust == 10 \\
+  MaxJust == 1000
+\end{zed}
+
+\begin{schema}{Review}
+% LoanApplication: "one Recommendation" per application.
+  rec: APPID \pfun Outcome \\
+% LoanApplication: every application has a status.
+  status: APPID \pfun Status \\
+% OfficerDecision: "The final decision ... made by a Loan Officer."
+  decidedBy: APPID \pfun OFFICER \\
+% OfficerDecision: the outcome chosen by the decision.
+  final: APPID \pfun Outcome \\
+% OfficerDecision: trimmed length of an override justification.
+  just: APPID \pfun \nat \\
+% AuditLogEntry: "The system writes one ... when a decision is recorded."
+  decisionLog: \power APPID
+\where
+% Every application has both a recommendation and a status.
+  \dom status = \dom rec \\
+% "Each application can have only one decision" (functions give at most one).
+% A decision records both who decided and what the outcome is.
+  \dom decidedBy = \dom final \\
+% Decisions only exist for applications the system knows about.
+  \dom final \subseteq \dom rec \\
+% NFR-002: "there is never a decision without an audit entry".
+% Assumption A3: no decision audit entry exists without a decision either.
+  decisionLog = \dom final \\
+% Status "Confirmed": the final outcome is the recommendation.
+  \forall a: \dom final | status(a) = confirmed @ final(a) = rec(a) \\
+% "An override must pick a new outcome different from the recommendation".
+  \forall a: \dom final | status(a) = overridden @ final(a) \neq rec(a) \\
+% Decided applications are Confirmed or Overridden, never Pending.
+  \forall a: \dom final @ status(a) \in \{confirmed, overridden\} \\
+% Undecided applications are Pending or Superseded.
+  \forall a: \dom rec \setminus \dom final @ status(a) \in \{pending, superseded\} \\
+% Only overrides carry a justification.
+  \dom just = \{ a: \dom status | status(a) = overridden \} \\
+% Justification length is between 10 and 1,000.
+  \forall a: \dom just @ MinJust \leq just(a) \land just(a) \leq MaxJust
+\end{schema}
+
+% Assumption A4: the system starts with no applications.
+\begin{schema}{InitReview}
+  Review~'
+\where
+  rec' = \emptyset \\
+  status' = \emptyset \\
+  decidedBy' = \emptyset \\
+  final' = \emptyset \\
+  just' = \emptyset \\
+  decisionLog' = \emptyset
+\end{schema}
+
+% AC-006: "When I select Confirm ... case should have the status Confirmed
+% ... the audit trail should show a confirm entry with my name".
+\begin{schema}{Confirm}
+  \Delta Review \\
+  app?: APPID \\
+  officer?: OFFICER
+\where
+% LoanApplication: "Only Pending applications appear as actionable".
+  app? \in \dom status \\
+  status(app?) = pending \\
+% "The first decision submitted wins, a later one is rejected".
+  app? \notin \dom final \\
+% "A Recommendation is never changed after it is created."
+  rec' = rec \\
+  status' = status \oplus \{app? \mapsto confirmed\} \\
+  decidedBy' = decidedBy \cup \{app? \mapsto officer?\} \\
+  final' = final \cup \{app? \mapsto rec(app?)\} \\
+  just' = just \\
+% NFR-002: audit entry written in the same transaction.
+  decisionLog' = decisionLog \cup \{app?\}
+\end{schema}
+
+% AC-008: "When I select Override, choose the new outcome ... enter the
+% justification ... case should have the status Overridden".
+\begin{schema}{Override}
+  \Delta Review \\
+  app?: APPID \\
+  officer?: OFFICER \\
+  new?: Outcome \\
+  len?: \nat
+\where
+  app? \in \dom status \\
+  status(app?) = pending \\
+  app? \notin \dom final \\
+% "An override must pick a new outcome different from the recommendation".
+  new? \neq rec(app?) \\
+% Justification of at least 10 and at most 1,000 characters after trimming.
+  MinJust \leq len? \\
+  len? \leq MaxJust \\
+% AC-008: "the original recommendation should still be Needs Review".
+  rec' = rec \\
+  status' = status \oplus \{app? \mapsto overridden\} \\
+  decidedBy' = decidedBy \cup \{app? \mapsto officer?\} \\
+  final' = final \cup \{app? \mapsto new?\} \\
+  just' = just \cup \{app? \mapsto len?\} \\
+  decisionLog' = decisionLog \cup \{app?\}
+\end{schema}
+
+% Error report type for the total versions of the operations.
+\begin{zed}
+  Report ::= ok | notPending | alreadyDecided | sameOutcome | badJustification
+\end{zed}
+
+\begin{schema}{Success}
+  report!: Report
+\where
+  report! = ok
+\end{schema}
+
+% A later decision on an already decided application is rejected.
+\begin{schema}{AlreadyDecided}
+  \Xi Review \\
+  app?: APPID \\
+  report!: Report
+\where
+  app? \in \dom final \\
+  report! = alreadyDecided
+\end{schema}
+
+% Superseded (or unknown) applications are not actionable.
+\begin{schema}{NotPending}
+  \Xi Review \\
+  app?: APPID \\
+  report!: Report
+\where
+  app? \notin \dom final \\
+  (app? \notin \dom status \lor status(app?) \neq pending) \\
+  report! = notPending
+\end{schema}
+
+% Override that keeps the same outcome is rejected.
+\begin{schema}{SameOutcome}
+  \Xi Review \\
+  app?: APPID \\
+  new?: Outcome \\
+  report!: Report
+\where
+  app? \in \dom status \\
+  status(app?) = pending \\
+  new? = rec(app?) \\
+  report! = sameOutcome
+\end{schema}
+
+% AC-007: "An override without a valid justification is blocked ...
+% no decision should be recorded".
+\begin{schema}{BadJustification}
+  \Xi Review \\
+  app?: APPID \\
+  new?: Outcome \\
+  len?: \nat \\
+  report!: Report
+\where
+  app? \in \dom status \\
+  status(app?) = pending \\
+  new? \neq rec(app?) \\
+  (len? < MinJust \lor len? > MaxJust) \\
+  report! = badJustification
+\end{schema}
+
+% Total operations: every input gets either a recorded decision or an error.
+\begin{zed}
+  ConfirmT \defs (Confirm \land Success) \lor AlreadyDecided \lor NotPending \\
+  OverrideT \defs (Override \land Success) \lor AlreadyDecided \lor NotPending
+     \lor SameOutcome \lor BadJustification
+\end{zed}
+
+\end{document}

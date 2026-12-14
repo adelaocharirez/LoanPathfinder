@@ -1,0 +1,34 @@
+Jaza test cases for officer_decision.zed
+Run from jaza/src:  runhugs -h40000000 TextUI
+(the -h flag gives Hugs enough memory to load the file)
+
+load officer_decision.zed
+
+Starting state S used below:
+  A1 = Pending, recommended Needs Review
+  A2 = Pending, recommended Likely Qualified
+  A3 = Superseded, recommended Unlikely Qualified
+  no decisions yet
+
+S = rec := \{"A1" \mapsto review, "A2" \mapsto likely, "A3" \mapsto unlikely\}, status := \{"A1" \mapsto pending, "A2" \mapsto pending, "A3" \mapsto superseded\}, decidedBy := \emptyset, final := \emptyset, just := \emptyset, decisionLog := \emptyset
+
+Should be accepted
+1. do InitReview                                   -> empty state
+2. do Review[S]                                    -> valid state
+3. do ConfirmT[S, app? := "A1", officer? := "Maria"]
+   -> report! = ok, A1 Confirmed, final A1 = review, A1 in decisionLog
+4. do OverrideT[S, app? := "A1", officer? := "Maria", new? := likely, len? := 42]
+   -> report! = ok, A1 Overridden, final A1 = likely, rec A1 still review
+
+Should be rejected (state unchanged)
+5. do OverrideT[S, ..., new? := likely, len? := 9]     -> badJustification (too short)
+6. do OverrideT[S, ..., new? := likely, len? := 1001]  -> badJustification (too long)
+7. do OverrideT[S, ..., new? := review, len? := 42]    -> sameOutcome
+8. do ConfirmT[S, app? := "A3", officer? := "Maria"]   -> notPending (Superseded)
+9. ConfirmT on an A1 that Maria already confirmed, by "Sam" -> alreadyDecided (first decision wins)
+
+Invalid states (invariant should fail)
+10. A1 Confirmed but no decision audit entry          -> No solutions
+11. A1 Overridden with final outcome = recommendation -> No solutions
+
+All 11 gave the expected result.
