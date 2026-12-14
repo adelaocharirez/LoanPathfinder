@@ -51,7 +51,11 @@ Loan Pathfinder is a web application that tells a person whether they are likely
 - **OfficerDecision (ConfirmedDecision, OverrideDecision):** The final decision on a Pending application, made by a Loan Officer.
   - An override must pick a new outcome different from the recommendation, and it needs a justification that is at least 10 characters after trimming spaces, with a maximum of 1,000 characters.
   - Each application can have only one decision. The first decision submitted wins, a later one is rejected, and decisions are final.
-  - A confirm may include an optional note.
+  - A decision can only be recorded on a Pending application. A Superseded application can never be decided, and a decided application can never become Superseded. If the applicant submits again after a decision, that creates a new application.
+  - Confirming keeps the recommendation as the final outcome, including Needs Review. A confirmed Needs Review is reported to the applicant as "Needs Review" with its reasons.
+  - The justification length is counted after trimming spaces from both ends.
+  - A rejected decision attempt (not Pending, already decided, same outcome as the recommendation, or a justification that is too short or too long) changes nothing and writes no decision audit entry.
+  - A confirm may include an optional note of up to 1,000 characters.
 - **DecisionNotice:** An email sent when a decision is recorded, if the applicant gave an email address. It includes the application ID, the final outcome, a statement that it is a pre-qualification and not an offer, and, for any outcome other than Likely Qualified, the specific reasons. For an override, the reasons shown are the factor rows plus the officer's justification.
 - **AuditLogEntry:** An append-only record. The system writes one when an application is submitted and scored, when a decision is recorded, when an application is superseded, when a decision email is sent, and when a rule set version is published.
   - Each entry contains a timestamp, the acting user or system component, the application ID (if any), the action, the rule set version, and before and after data where relevant.
@@ -75,17 +79,17 @@ Loan Pathfinder is a web application that tells a person whether they are likely
 
 # Nonfunctional Requirements
 
-In priority order:
+Listed in priority order.
 
-- **NFR-001 Security and privacy:** All traffic uses HTTPS. Stored applicant data is encrypted. Staff must log in through SSO and can only use their role's features: officers make decisions, and auditors only read and export the log. Applicants can only see results from their own browser session. (FR-011, G4)
-- **NFR-002 Audit integrity:** The database itself prevents audit entries from being changed or deleted. Each audit entry is saved together with the change it records, so a decision can never exist without its audit entry. (FR-006, G4)
-- **NFR-003 Scoring accuracy:** Money and DTI use exact decimal math, never floating point. Re-scoring a saved application with its saved rule set version always gives the same result. Every rule and threshold boundary has an automated test. (FR-002, FR-003, G3)
-- **NFR-004 Performance:** For 95% of submissions, results appear within 3 seconds with up to 50 people submitting at once. Queue and audit searches finish within 2 seconds with up to 100,000 applications. (FR-002, FR-004, FR-010)
-- **NFR-005 Abuse resistance:** One IP address can submit at most 20 times per hour. All input is checked on the server, and all text people type is made safe before it's shown or exported. (FR-001, FR-010, FR-011)
-- **NFR-006 Accessibility:** Applicant pages meet WCAG 2.1 AA, never use color alone to show the result, and work on phones and computers. Reasons are written at a ninth-grade reading level or lower. (FR-002, FR-003, G1)
-- **NFR-007 Reliability:** If an email fails, the officer's decision still stands. The email is retried for up to 24 hours, and each try is logged. The system aims to be up 99.5% of the time each month. (FR-005, FR-009)
-- **NFR-008 Modifiability:** Rule thresholds and the reference rate are stored as versioned data, so a new rule set can be added without code changes. (FR-008, G3)
-- **NFR-009 Data retention:** Old applicant data is deleted within 24 hours after the retention period ends. (FR-011)
+- **NFR-001 Security and privacy:** All traffic uses HTTPS (TLS 1.2 or higher). Stored applicant data is encrypted at rest. Staff pages need SSO sign-in, and each role can reach only its own functions: Loan Officers can record decisions, and Compliance Auditors can only read and export the audit log. An applicant can view only the results created in their own browser session. (Supports FR-011 and G4.)
+- **NFR-002 Audit integrity:** The audit log is append-only at the database level, not just in application code. The application's database account cannot update or delete audit rows. Every recommendation and decision is written to the audit log in the same transaction as the change it records, so there is never a decision without an audit entry. (Supports FR-006 and G4.)
+- **NFR-003 Scoring accuracy and reproducibility:** All money and ratio calculations use exact decimal arithmetic, never floating point. Re-scoring any stored application with its stored rule set version must give the same recommendation and reasons. The scoring code must have automated tests for every rule branch and every threshold boundary. (Supports FR-002, FR-003, and G3.)
+- **NFR-004 Performance:** The Results page appears within 3 seconds for 95% of submissions, with up to 50 applicants submitting at the same time. Review queue and audit log searches return within 2 seconds for up to 100,000 applications. (Supports FR-002, FR-004, and FR-010.)
+- **NFR-005 Abuse resistance:** At most 20 submissions per hour are accepted from one IP address. All input is validated on the server, and all user-entered text is escaped when it is displayed or exported. (Supports FR-001, FR-010, and FR-011.)
+- **NFR-006 Accessibility and usability:** Applicant pages meet WCAG 2.1 level AA, never show the recommendation by color alone, and work on current desktop and mobile browsers. Reason text is written at a ninth-grade reading level or lower. (Supports FR-002, FR-003, and G1.)
+- **NFR-007 Reliability:** A failed decision email never blocks or rolls back the officer's decision. Failed emails are retried for up to 24 hours, and each attempt is recorded in the audit log. The system targets 99.5% monthly availability. (Supports FR-005 and FR-009.)
+- **NFR-008 Modifiability:** Rule thresholds and the reference rate are stored as versioned data, not hard-coded, so a new rule set version can be published without changing code. (Supports FR-008 and G3.)
+- **NFR-009 Data retention:** Applicant inputs and email addresses are deleted automatically within 24 hours after the retention period ends. (Supports FR-011.)
 
 # Out of Scope
 
