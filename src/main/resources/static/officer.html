@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Review Queue | Loan Pathfinder</title>
+  <link rel="icon" href="img/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="staff">
+<header>
+  <nav class="wrap nav">
+    <a class="brand" href="/">
+      <img src="img/logo.svg" width="40" height="40" alt="">
+      <span class="brand-name">Loan <span>Pathfinder</span></span>
+    </a>
+    <div class="nav-links">
+      <label class="signed-in">Signed in as
+        <input id="staffId" value="jordan.lee" aria-label="Staff ID">
+      </label>
+      <a href="/">Applicant site</a>
+    </div>
+  </nav>
+</header>
+
+<main class="wrap staff-grid">
+  <section class="card">
+    <h2>Review queue</h2>
+    <div class="filters">
+      <select id="statusFilter" aria-label="Status">
+        <option value="PENDING">Pending</option>
+        <option value="CONFIRMED">Confirmed</option>
+        <option value="OVERRIDDEN">Overridden</option>
+        <option value="SUPERSEDED">Superseded</option>
+      </select>
+      <select id="recFilter" aria-label="Recommendation">
+        <option value="">Any outcome</option>
+        <option value="LIKELY_QUALIFIED">Likely qualified</option>
+        <option value="NEEDS_REVIEW">Needs review</option>
+        <option value="UNLIKELY_QUALIFIED">Unlikely qualified</option>
+      </select>
+      <input id="search" placeholder="Search ID" aria-label="Search by application ID">
+    </div>
+    <table class="queue">
+      <thead><tr><th>Application</th><th>Submitted</th><th>Recommendation</th><th>Main reason</th></tr></thead>
+      <tbody id="queueRows"></tbody>
+    </table>
+    <p id="queueEmpty" class="muted hidden">No applications match.</p>
+  </section>
+
+  <section id="casePanel" class="card">
+    <p id="caseEmpty" class="muted">Pick an application to review it.</p>
+    <div id="caseBody" class="hidden">
+      <div id="caseBanner" class="verdict">
+        <span class="verdict-dot"></span>
+        <span id="caseRec" class="verdict-text"></span>
+      </div>
+      <div class="facts-row" id="caseFacts"></div>
+      <table>
+        <thead><tr><th>Factor</th><th>Applicant</th><th>Guideline</th><th>Result</th></tr></thead>
+        <tbody id="caseReasons"></tbody>
+      </table>
+
+      <form id="decisionForm" class="decision">
+        <h3>Your decision</h3>
+        <label class="check"><input type="radio" name="decision" value="CONFIRM" checked> Confirm the recommendation</label>
+        <label class="check"><input type="radio" name="decision" value="OVERRIDE"> Override it</label>
+        <div id="overrideFields" class="hidden">
+          <label for="newOutcome">New outcome</label>
+          <select id="newOutcome"></select>
+          <label for="justification">Justification <span class="hint">(10 to 1,000 characters)</span></label>
+          <textarea id="justification" rows="3" maxlength="1000"></textarea>
+        </div>
+        <div id="decisionError" class="error hidden"></div>
+        <button class="primary" type="submit">Submit decision</button>
+      </form>
+      <p id="decidedNote" class="decided hidden"></p>
+
+      <h3>Audit trail</h3>
+      <ol id="trail" class="trail-list"></ol>
+    </div>
+  </section>
+</main>
+
+<script src="js/officer.js"></script>
+</body>
+</html>

@@ -16,7 +16,10 @@ public class DecisionRepository {
 
     /** Fails if a decision already exists for the application (unique application_id). */
     public DecisionRecord insert(DecisionRecord decision) {
-        throw new UnsupportedOperationException("Not implemented: DecisionRepository.insert");
+        if (decisions.putIfAbsent(decision.applicationId(), decision) != null) {
+            throw new IllegalStateException("Decision already exists for " + decision.applicationId());
+        }
+        return decision;
     }
 
     public Optional<DecisionRecord> findByApplicationId(String applicationId) {
