@@ -49,7 +49,10 @@ public class ReviewService {
 
     /** Inputs, scoring breakdown, decision, and audit trail for one application (FR-005). */
     public CaseView getCase(String applicationId) {
-        throw new UnsupportedOperationException("Not implemented: ReviewService.getCase");
+        LoanApplication application = applications.findById(applicationId)
+                .orElseThrow(() -> new CaseNotFoundException(applicationId));
+        DecisionRecord decision = decisions.findByApplicationId(applicationId).orElse(null);
+        return new CaseView(application, decision, auditLog.trail(applicationId));
     }
 
     /**

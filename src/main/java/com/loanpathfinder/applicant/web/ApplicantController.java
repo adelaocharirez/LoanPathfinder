@@ -6,6 +6,7 @@ import com.loanpathfinder.intake.ApplicationResult;
 import com.loanpathfinder.intake.SubmissionResult;
 import com.loanpathfinder.intake.IntakeService;
 import com.loanpathfinder.intake.InvalidApplicationException;
+import com.loanpathfinder.security.RateLimitExceededException;
 import com.loanpathfinder.security.SessionOwnership;
 import com.loanpathfinder.security.SubmissionRateLimiter;
 import jakarta.servlet.http.HttpServletRequest;
@@ -65,14 +66,19 @@ public class ApplicantController {
 
     /** GET /api/applications/{id}/form -> SessionOwnership.owns, IntakeService.getSubmittedForm (FR-007) */
     @GetMapping("/{applicationId}/form")
-    public ResponseEntity<Map<String, String>> submittedForm(@PathVariable String applicationId, HttpSession session) {
-        return notImplemented("GET /api/applications/{id}/form -> SessionOwnership.owns, IntakeService.getSubmittedForm (FR-007)");
+    public ResponseEntity<ApplicationForm> submittedForm(@PathVariable String applicationId, HttpSession session) {
+        requireOwner(session, applicationId);
+        return ResponseEntity.ok(intakeService.getSubmittedForm(applicationId));
     }
 
     /** POST /api/applications/{id}/resubmit -> SubmissionRateLimiter.checkAndRecord, SessionOwnership.owns, IntakeService.resubmit, SessionOwnership.claim (FR-007) */
     @PostMapping("/{applicationId}/resubmit")
-    public ResponseEntity<Map<String, String>> resubmit(@PathVariable String applicationId, @RequestBody ApplicationForm form, HttpSession session, HttpServletRequest request) {
-        return notImplemented("POST /api/applications/{id}/resubmit -> SubmissionRateLimiter.checkAndRecord, SessionOwnership.owns, IntakeService.resubmit, SessionOwnership.claim (FR-007)");
+    public ResponseEntity<SubmissionResult> resubmit(@PathVariable String applicationId, @RequestBody ApplicationForm form, HttpSession session, HttpServletRequest request) {
+        rateLimiter.checkAndRecord(request.getRemoteAddr());
+        requireOwner(session, applicationId);
+        SubmissionResult result = intakeService.resubmit(applicationId, form);
+        sessionOwnership.claim(session.getId(), result.applicationId());
+        return ResponseEntity.status(HttpStatus.CREATED).body(result);
     }
 
     /** Another session's application is reported as not found, so IDs can't be probed (FR-011). */
@@ -88,6 +94,12 @@ public class ApplicantController {
                 .body(Map.of("error", "not_found", "message", "Result not found"));
     }
 
+    @ExceptionHandler(RateLimitExceededException.class)
+    public ResponseEntity<Map<String, String>> rateLimited(RateLimitExceededException e) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .body(Map.of("error", "rate_limited", "message", e.getMessage()));
+    }
+
     @ExceptionHandler(InvalidApplicationException.class)
     public ResponseEntity<Map<String, Object>> invalid(InvalidApplicationException e) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of(
@@ -96,8 +108,4 @@ public class ApplicantController {
                 "fieldErrors", e.getFieldErrors()));
     }
 
-    private static ResponseEntity<Map<String, String>> notImplemented(String message) {
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED)
-                .body(Map.of("error", "not_implemented", "message", message));
-    }
 }

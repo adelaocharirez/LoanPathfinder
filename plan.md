@@ -92,7 +92,7 @@ Most HTTP tests use shared helpers from the test base class. For example, `pendi
   - The `POST /api/applications` route: return `RateLimitExceededException` as 429 `rate_limited`
 - **Depends on:** Slice 3
 - **Done when:** the listed test passes and no previously passing test fails.
-- **Status:** not started
+- **Status:** done
 
 ### Slice 6: Case view
 - **Goal:** Officers can open one case and see the stored application, its decision (if any), and its audit trail. Extra request fields are never stored.
@@ -106,7 +106,7 @@ Most HTTP tests use shared helpers from the test base class. For example, `pendi
   - Route: `GET /api/review/cases/{id}`
 - **Depends on:** Slice 3
 - **Done when:** the listed test passes and no previously passing test fails.
-- **Status:** not started
+- **Status:** done
 
 ### Slice 7: Audit trail for auditors
 - **Goal:** Compliance auditors can read an application's audit trail, and audit entries can't be edited or deleted.
@@ -178,7 +178,7 @@ Most HTTP tests use shared helpers from the test base class. For example, `pendi
   - Routes: `GET /api/applications/{id}/form` and `POST /api/applications/{id}/resubmit`
 - **Depends on:** Slices 4 and 6
 - **Done when:** the listed test passes and no previously passing test fails.
-- **Status:** not started
+- **Status:** done
 
 ### Slice 13: Decision emails
 - **Goal:** After a decision, applicants who gave an email address get exactly one email with the outcome, the disclaimer, and (for unfavorable outcomes) the reasons. Each send is recorded in the audit log.
@@ -249,4 +249,4 @@ Most HTTP tests use shared helpers from the test base class. For example, `pendi
 - **test_AC001_validRequestIsAccepted:** the 3-second check runs in MockMvc with no load, so it doesn't really test NFR-004.
 
 ## Next action
-Start **Slice 5, "Submission rate limit"**, and make **test_AC002x_rateLimit** pass.
+Start **Slice 7, "Audit trail for auditors"**, and make **test_AC009_scoringWritesCompleteAuditEntry** pass.

@@ -3,6 +3,7 @@ package com.loanpathfinder.audit;
 import com.loanpathfinder.persistence.AuditEntry;
 import com.loanpathfinder.persistence.AuditEntryRepository;
 import java.time.Clock;
+import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
 import org.springframework.stereotype.Service;
@@ -30,7 +31,10 @@ public class AuditLog {
 
     /** All entries for one application, oldest first (FR-006). */
     public List<AuditEntry> trail(String applicationId) {
-        throw new UnsupportedOperationException("Not implemented: AuditLog.trail");
+        return repository.findAll().stream()
+                .filter(e -> applicationId.equals(e.applicationId()))
+                .sorted(Comparator.comparingLong(AuditEntry::sequence))
+                .toList();
     }
 
     /** Entries matching every non-null filter, oldest first (FR-010). */
