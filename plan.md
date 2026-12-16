@@ -116,7 +116,7 @@ Most HTTP tests use shared helpers from the test base class. For example, `pendi
 - **Skeleton to fill in:** Route: `GET /api/audit/applications/{id}/entries`
 - **Depends on:** Slice 6
 - **Done when:** the listed tests pass and no previously passing test fails.
-- **Status:** not started
+- **Status:** done
 
 ### Slice 8: Confirm a recommendation
 - **Goal:** A loan officer can confirm a recommendation. The status becomes CONFIRMED, a "confirm" audit entry is written in the same transaction, and auditors can't record decisions.
@@ -130,7 +130,7 @@ Most HTTP tests use shared helpers from the test base class. For example, `pendi
   - Route: `POST /api/review/cases/{id}/decision`
 - **Depends on:** Slices 6 and 7
 - **Done when:** the listed tests pass and no previously passing test fails.
-- **Status:** not started
+- **Status:** done
 
 ### Slice 9: Override decisions
 - **Goal:** A loan officer can override a recommendation with a valid justification and a different outcome. Invalid overrides are rejected and nothing is recorded.
@@ -142,7 +142,7 @@ Most HTTP tests use shared helpers from the test base class. For example, `pendi
   - The decision route: return `InvalidDecisionException` as a 400 error
 - **Depends on:** Slice 8
 - **Done when:** the listed tests pass and no previously passing test fails.
-- **Status:** not started
+- **Status:** done
 
 ### Slice 10: One decision per case
 - **Goal:** Only the first decision on a case counts. A second decision gets a 409 error and changes nothing.
@@ -156,7 +156,7 @@ Most HTTP tests use shared helpers from the test base class. For example, `pendi
   - The decision route: return a 409 `already_decided` error
 - **Depends on:** Slice 9
 - **Done when:** the listed test passes and no previously passing test fails.
-- **Status:** not started
+- **Status:** done
 
 ### Slice 11: Queue filters and search
 - **Goal:** Officers can filter the queue by recommendation and date, search by application ID, and sort.
@@ -166,7 +166,7 @@ Most HTTP tests use shared helpers from the test base class. For example, `pendi
 - **Skeleton to fill in:** `ReviewService.listQueue`: the recommendation, date, and search filters and sorting
 - **Depends on:** Slices 9 and 10
 - **Done when:** the listed test passes and no previously passing test fails.
-- **Status:** not started
+- **Status:** done
 
 ### Slice 12: Edit and resubmit
 - **Goal:** An applicant can reload their earlier answers and resubmit. This creates a new application and marks the old Pending one as Superseded.
@@ -191,7 +191,7 @@ Most HTTP tests use shared helpers from the test base class. For example, `pendi
   - `SmtpEmailGateway.send`
 - **Depends on:** Slice 8
 - **Done when:** the listed tests pass and no previously passing test fails.
-- **Status:** not started
+- **Status:** done
 
 ### Slice 14: Audit search and CSV export
 - **Goal:** Auditors can search the audit log by action, date range, application, and actor, and export the matches as CSV with formula cells escaped.
@@ -242,6 +242,9 @@ Most HTTP tests use shared helpers from the test base class. For example, `pendi
 
 7. **Error messages for fields other than credit score.** The spec only gives the credit score message ("Credit score must be between 300 and 850"). Decided: the other fields use the same plain pattern, like "Monthly debt is required" or "Loan amount must be more than 0 and at most 9,999,999". The tests only check which field is named, not the text.
 
+8. **Deciding a Superseded case.** contracts.md only lists `CaseAlreadyDecidedException` for a case that can't be decided. Decided: a Superseded case gets the same 409, since it isn't Pending anymore.
+9. **Officer screen.** architecture.md lists the Review Queue and Case Review pages (S3, S4), but no slice built them. Added `officer.html` alongside slices 8 to 11 so the officer side can be used in the browser.
+
 ## Test issues
 - **test_AC002x_inputTypes:** the `700.5` check already gets a 400 from the JSON setting before any app code runs, and it only checks the status code, not the error body.
 - **test_AC009_auditEntriesCannotBeEditedOrDeleted:** it passes as long as there are no PUT or DELETE routes, so Spring's own 404 or 405 response satisfies it. It doesn't check the database-level rule in NFR-002.
@@ -249,4 +252,4 @@ Most HTTP tests use shared helpers from the test base class. For example, `pendi
 - **test_AC001_validRequestIsAccepted:** the 3-second check runs in MockMvc with no load, so it doesn't really test NFR-004.
 
 ## Next action
-Start **Slice 7, "Audit trail for auditors"**, and make **test_AC009_scoringWritesCompleteAuditEntry** pass.
+Start **Slice 14, "Audit search and CSV export"**, and make **test_AC010_searchAndExportAuditLog** pass.

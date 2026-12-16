@@ -1,7 +1,12 @@
 package com.loanpathfinder.review.web;
 
 import com.loanpathfinder.persistence.ApplicationStatus;
+import com.loanpathfinder.persistence.DecisionRecord;
+import com.loanpathfinder.review.CaseAlreadyDecidedException;
 import com.loanpathfinder.review.CaseNotFoundException;
+import com.loanpathfinder.review.InvalidDecisionException;
+import com.loanpathfinder.scoring.Recommendation;
+import java.time.LocalDate;
 import com.loanpathfinder.review.CaseView;
 import com.loanpathfinder.review.DecisionRequest;
 import com.loanpathfinder.review.QueuePage;
@@ -41,7 +46,11 @@ public class ReviewController {
     public ResponseEntity<QueuePage> queue(@RequestHeader(value = "X-Staff-Id", required = false) String staffId, @RequestHeader(value = "X-Staff-Role", required = false) String staffRole, @RequestParam(required = false) String status, @RequestParam(required = false) String recommendation, @RequestParam(required = false) String from, @RequestParam(required = false) String to, @RequestParam(required = false) String search, @RequestParam(required = false) String sort, @RequestParam(defaultValue = "1") int page) {
         accessControl.requireRole(accessControl.currentUser(staffId, staffRole), Role.LOAN_OFFICER);
         ApplicationStatus statusFilter = status == null ? null : ApplicationStatus.valueOf(status);
-        return ResponseEntity.ok(reviewService.listQueue(new QueueQuery(statusFilter, null, null, null, null, null, page)));
+        Recommendation recFilter = recommendation == null || recommendation.isBlank() ? null : Recommendation.valueOf(recommendation);
+        LocalDate fromDate = from == null || from.isBlank() ? null : LocalDate.parse(from);
+        LocalDate toDate = to == null || to.isBlank() ? null : LocalDate.parse(to);
+        String searchText = search == null || search.isBlank() ? null : search;
+        return ResponseEntity.ok(reviewService.listQueue(new QueueQuery(statusFilter, recFilter, fromDate, toDate, searchText, sort, page)));
     }
 
     /** GET /api/review/cases/{id} -> AccessControl.currentUser, AccessControl.requireRole(LOAN_OFFICER), ReviewService.getCase (FR-005) */
@@ -53,8 +62,24 @@ public class ReviewController {
 
     /** POST /api/review/cases/{id}/decision -> AccessControl.currentUser, AccessControl.requireRole(LOAN_OFFICER), ReviewService.recordDecision (FR-005) */
     @PostMapping("/cases/{applicationId}/decision")
-    public ResponseEntity<Map<String, String>> decide(@PathVariable String applicationId, @RequestBody DecisionRequest request, @RequestHeader(value = "X-Staff-Id", required = false) String staffId, @RequestHeader(value = "X-Staff-Role", required = false) String staffRole) {
-        return notImplemented("POST /api/review/cases/{id}/decision -> AccessControl.currentUser, AccessControl.requireRole(LOAN_OFFICER), ReviewService.recordDecision (FR-005)");
+    public ResponseEntity<DecisionRecord> decide(@PathVariable String applicationId, @RequestBody DecisionRequest request, @RequestHeader(value = "X-Staff-Id", required = false) String staffId, @RequestHeader(value = "X-Staff-Role", required = false) String staffRole) {
+        var officer = accessControl.currentUser(staffId, staffRole);
+        accessControl.requireRole(officer, Role.LOAN_OFFICER);
+        return ResponseEntity.ok(reviewService.recordDecision(applicationId, request, officer.userId()));
+    }
+
+    @ExceptionHandler(InvalidDecisionException.class)
+    public ResponseEntity<Map<String, Object>> invalidDecision(InvalidDecisionException e) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of(
+                "error", "validation_failed",
+                "message", e.getMessage(),
+                "fieldErrors", Map.of(e.getField(), e.getMessage())));
+    }
+
+    @ExceptionHandler(CaseAlreadyDecidedException.class)
+    public ResponseEntity<Map<String, String>> alreadyDecided(CaseAlreadyDecidedException e) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(Map.of("error", "already_decided", "message", "This case was already decided"));
     }
 
     @ExceptionHandler(CaseNotFoundException.class)
@@ -69,8 +94,4 @@ public class ReviewController {
                 : ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "unauthenticated", "message", e.getMessage()));
     }
 
-    private static ResponseEntity<Map<String, String>> notImplemented(String message) {
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED)
-                .body(Map.of("error", "not_implemented", "message", message));
-    }
 }
