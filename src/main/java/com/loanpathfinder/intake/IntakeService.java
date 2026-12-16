@@ -64,8 +64,17 @@ public class IntakeService {
     }
 
     /** Same as submit, and marks previousApplicationId SUPERSEDED if it is still PENDING (FR-007). */
-    public SubmissionResult resubmit(String previousApplicationId, ApplicationForm form) {
-        throw new UnsupportedOperationException("Not implemented: IntakeService.resubmit");
+    public synchronized SubmissionResult resubmit(String previousApplicationId, ApplicationForm form) {
+        LoanApplication previous = applications.findById(previousApplicationId)
+                .orElseThrow(() -> new ApplicationNotFoundException(previousApplicationId));
+        SubmissionResult created = submit(form);
+        if (previous.status() != ApplicationStatus.PENDING) {
+            return created;
+        }
+        applications.save(withStatus(previous, ApplicationStatus.SUPERSEDED));
+        auditLog.append(new AuditEvent("system", previous.id(), "superseded", previous.ruleSetVersion(),
+                ApplicationStatus.PENDING.name(), ApplicationStatus.SUPERSEDED.name(), "replaced by " + created.applicationId()));
+        return new SubmissionResult(created.applicationId(), created.recommendation(), previous.id());
     }
 
     /** Recommendation, reasons, application ID, and disclaimer for the Results page (FR-002, FR-003). */
@@ -86,7 +95,17 @@ public class IntakeService {
 
     /** The values the applicant submitted, used to pre-fill the form (FR-007). */
     public ApplicationForm getSubmittedForm(String applicationId) {
-        throw new UnsupportedOperationException("Not implemented: IntakeService.getSubmittedForm");
+        LoanApplication a = applications.findById(applicationId)
+                .filter(app -> app.annualIncome() != null)
+                .orElseThrow(() -> new ApplicationNotFoundException(applicationId));
+        return new ApplicationForm(a.annualIncome(), a.monthlyDebt(), a.creditScore(), a.loanAmount(),
+                a.termMonths(), true, a.email());
+    }
+
+    private static LoanApplication withStatus(LoanApplication a, ApplicationStatus status) {
+        return new LoanApplication(a.id(), a.submittedAt(), a.annualIncome(), a.monthlyDebt(), a.creditScore(),
+                a.loanAmount(), a.termMonths(), a.email(), a.dtiPercent(), a.creditBand(), a.recommendation(),
+                a.reasons(), a.principalReason(), a.ruleSetVersion(), status, a.version() + 1);
     }
 
     /** Server-side checks for every field (Domain Model: FinancialProfile and loan request fields). */

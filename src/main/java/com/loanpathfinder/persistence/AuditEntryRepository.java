@@ -16,7 +16,7 @@ public class AuditEntryRepository {
         return entry;
     }
 
-    public List<AuditEntry> findAll() {
-        throw new UnsupportedOperationException("Not implemented: AuditEntryRepository.findAll");
+    public synchronized List<AuditEntry> findAll() {
+        return new ArrayList<>(entries);
     }
 }

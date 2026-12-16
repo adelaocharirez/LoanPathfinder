@@ -8,6 +8,7 @@ const $ = id => document.getElementById(id);
 const steps = [...document.querySelectorAll(".step")];
 const dots = [...document.querySelectorAll(".steps li")];
 let current = 0;
+let lastId = null;
 
 // ---- step by step form ----
 
@@ -83,7 +84,9 @@ async function submit() {
   if (email) form.email = email;
 
   try {
-    const res = await fetch("/api/applications", {
+    // after "Edit my answers", resubmit so the old application is marked Superseded
+    const url = lastId ? `/api/applications/${lastId}/resubmit` : "/api/applications";
+    const res = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(form)
@@ -94,6 +97,7 @@ async function submit() {
       return;
     }
     if (!res.ok) throw new Error(created.message);
+    lastId = created.applicationId;
     const result = await (await fetch(`/api/applications/${created.applicationId}/result`)).json();
     showResult(result);
   } catch (e) {

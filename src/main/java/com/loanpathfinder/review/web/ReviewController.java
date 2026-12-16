@@ -1,6 +1,8 @@
 package com.loanpathfinder.review.web;
 
 import com.loanpathfinder.persistence.ApplicationStatus;
+import com.loanpathfinder.review.CaseNotFoundException;
+import com.loanpathfinder.review.CaseView;
 import com.loanpathfinder.review.DecisionRequest;
 import com.loanpathfinder.review.QueuePage;
 import com.loanpathfinder.review.QueueQuery;
@@ -44,14 +46,20 @@ public class ReviewController {
 
     /** GET /api/review/cases/{id} -> AccessControl.currentUser, AccessControl.requireRole(LOAN_OFFICER), ReviewService.getCase (FR-005) */
     @GetMapping("/cases/{applicationId}")
-    public ResponseEntity<Map<String, String>> caseView(@PathVariable String applicationId, @RequestHeader(value = "X-Staff-Id", required = false) String staffId, @RequestHeader(value = "X-Staff-Role", required = false) String staffRole) {
-        return notImplemented("GET /api/review/cases/{id} -> AccessControl.currentUser, AccessControl.requireRole(LOAN_OFFICER), ReviewService.getCase (FR-005)");
+    public ResponseEntity<CaseView> caseView(@PathVariable String applicationId, @RequestHeader(value = "X-Staff-Id", required = false) String staffId, @RequestHeader(value = "X-Staff-Role", required = false) String staffRole) {
+        accessControl.requireRole(accessControl.currentUser(staffId, staffRole), Role.LOAN_OFFICER);
+        return ResponseEntity.ok(reviewService.getCase(applicationId));
     }
 
     /** POST /api/review/cases/{id}/decision -> AccessControl.currentUser, AccessControl.requireRole(LOAN_OFFICER), ReviewService.recordDecision (FR-005) */
     @PostMapping("/cases/{applicationId}/decision")
     public ResponseEntity<Map<String, String>> decide(@PathVariable String applicationId, @RequestBody DecisionRequest request, @RequestHeader(value = "X-Staff-Id", required = false) String staffId, @RequestHeader(value = "X-Staff-Role", required = false) String staffRole) {
         return notImplemented("POST /api/review/cases/{id}/decision -> AccessControl.currentUser, AccessControl.requireRole(LOAN_OFFICER), ReviewService.recordDecision (FR-005)");
+    }
+
+    @ExceptionHandler(CaseNotFoundException.class)
+    public ResponseEntity<Map<String, String>> caseNotFound(CaseNotFoundException e) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", "not_found", "message", "Case not found"));
     }
 
     @ExceptionHandler(AccessDeniedException.class)
