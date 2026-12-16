@@ -80,7 +80,7 @@ Most HTTP tests use shared helpers from the test base class. For example, `pendi
   - The `POST /api/applications` route: return `InvalidApplicationException` as a 400 `validation_failed` error with `fieldErrors`
 - **Depends on:** Slice 3
 - **Done when:** the listed tests pass and no previously passing test fails.
-- **Status:** not started
+- **Status:** done
 
 ### Slice 5: Submission rate limit
 - **Goal:** The 21st submission from one IP address within a rolling hour gets a 429 error and isn't counted.
@@ -240,6 +240,8 @@ Most HTTP tests use shared helpers from the test base class. For example, `pendi
 5. **Case view after retention.** contracts.md says `getSubmittedForm` returns 404 after retention, but it doesn't say whether `getCase` still returns the application with its inputs set to null. test_AC013 assumes it does.
 6. **Guideline text in reason rows.** The spec doesn't define which DTI guideline (36.0% or 43.0%) to show for credit scores of 740 and above. This is spec gap 2 in test_plan.md.
 
+7. **Error messages for fields other than credit score.** The spec only gives the credit score message ("Credit score must be between 300 and 850"). Decided: the other fields use the same plain pattern, like "Monthly debt is required" or "Loan amount must be more than 0 and at most 9,999,999". The tests only check which field is named, not the text.
+
 ## Test issues
 - **test_AC002x_inputTypes:** the `700.5` check already gets a 400 from the JSON setting before any app code runs, and it only checks the status code, not the error body.
 - **test_AC009_auditEntriesCannotBeEditedOrDeleted:** it passes as long as there are no PUT or DELETE routes, so Spring's own 404 or 405 response satisfies it. It doesn't check the database-level rule in NFR-002.
@@ -247,4 +249,4 @@ Most HTTP tests use shared helpers from the test base class. For example, `pendi
 - **test_AC001_validRequestIsAccepted:** the 3-second check runs in MockMvc with no load, so it doesn't really test NFR-004.
 
 ## Next action
-Start **Slice 4, "Input validation"**, and make **test_AC002_creditScoreOutOfRangeIsRejected** pass.
+Start **Slice 5, "Submission rate limit"**, and make **test_AC002x_rateLimit** pass.

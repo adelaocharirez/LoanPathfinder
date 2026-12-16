@@ -5,6 +5,7 @@ import com.loanpathfinder.intake.ApplicationNotFoundException;
 import com.loanpathfinder.intake.ApplicationResult;
 import com.loanpathfinder.intake.SubmissionResult;
 import com.loanpathfinder.intake.IntakeService;
+import com.loanpathfinder.intake.InvalidApplicationException;
 import com.loanpathfinder.security.SessionOwnership;
 import com.loanpathfinder.security.SubmissionRateLimiter;
 import jakarta.servlet.http.HttpServletRequest;
@@ -85,6 +86,14 @@ public class ApplicantController {
     public ResponseEntity<Map<String, String>> notFound(ApplicationNotFoundException e) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(Map.of("error", "not_found", "message", "Result not found"));
+    }
+
+    @ExceptionHandler(InvalidApplicationException.class)
+    public ResponseEntity<Map<String, Object>> invalid(InvalidApplicationException e) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of(
+                "error", "validation_failed",
+                "message", "Some answers need to be fixed",
+                "fieldErrors", e.getFieldErrors()));
     }
 
     private static ResponseEntity<Map<String, String>> notImplemented(String message) {
