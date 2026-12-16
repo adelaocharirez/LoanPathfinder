@@ -89,6 +89,10 @@ async function submit() {
       body: JSON.stringify(form)
     });
     const created = await res.json();
+    if (res.status === 400 && created.fieldErrors) {
+      showFieldErrors(created.fieldErrors);
+      return;
+    }
     if (!res.ok) throw new Error(created.message);
     const result = await (await fetch(`/api/applications/${created.applicationId}/result`)).json();
     showResult(result);
@@ -96,6 +100,15 @@ async function submit() {
     $("formError").textContent = "We couldn't calculate your result. Check your numbers and try again.";
     $("formError").classList.remove("hidden");
   }
+}
+
+// the server checks every field too, so show its messages on the step that has the problem
+function showFieldErrors(fieldErrors) {
+  const first = Object.keys(fieldErrors)[0];
+  const step = steps.findIndex(s => s.querySelector("#" + first));
+  if (step >= 0) showStep(step);
+  $("formError").textContent = Object.values(fieldErrors).join(" ");
+  $("formError").classList.remove("hidden");
 }
 
 function showResult(r) {
